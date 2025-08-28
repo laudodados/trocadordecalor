@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Gerador de Laudo Técnico - Bombas de Calor</title>
+  <style>
+    /* --- ESTILO GERAL E CORES --- */
+    :root {
+      --cor-primaria: #007bff;
+      --cor-fundo: #8ea4d0;
+      --cor-card: #ffffff;
+      --cor-borda: #dee2e6;
+      --cor-sombra: rgba(0, 0, 0, 0.1);
+      --cor-texto: #495057;
+      --cor-titulo: #212529;
+    }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: var(--cor-fundo);
+      color: var(--cor-texto);
+    }
+    h1 {
+      text-align: center;
+      color: var(--cor-titulo);
+    }
+    /* --- ESTRUTURA DO FORMULÁRIO --- */
+    .form-section {
+      border: 1px solid var(--cor-borda); 
+      padding: 20px; 
+      margin: 20px 0; 
+      border-radius: 8px; 
+      background-color: var(--cor-card);
+      box-shadow: 0 4px 8px var(--cor-sombra);
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label, .form-group > span {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 12px 15px; 
+      border-radius: 8px;
+      border: 1px solid var(--cor-borda);
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    textarea {
+      resize: vertical;
+    }
+    /* --- Layout para campos lado a lado --- */
+    .multi-input-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 15px;
+    }
+    .multi-input-group label {
+      font-weight: normal;
+      text-align: center;
+    }
+    .checkbox-group label {
+      display: inline-flex;
+      width: auto;
+      margin-right: 20px;
+      font-weight: normal;
+    }
+    /* --- NOVOS ESTILOS PARA CAMPOS ANINHADOS E COM CHECKBOX --- */
+    .nested-input-group, .input-with-checkbox {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 15px;
+        align-items: center;
+    }
+    .nested-input-group label, .input-with-checkbox label {
+        font-weight: normal;
+        margin-bottom: 0;
+        white-space: nowrap; /* Impede que o texto quebre */
+    }
+    .nested-input-group label input[type="number"] {
+      width: 80px; /* Você pode ajustar este valor como preferir */
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+
+    /* --- BOTÃO PRINCIPAL --- */
+    #btnGerarLaudo {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s ease-in-out;
+    }
+    #btnGerarLaudo:hover {
+      background-color: #218838;
+    }
+    /* --- SEÇÃO DE PEÇAS --- */
+    #pecasLista h4 {
+      margin-top: 20px; margin-bottom: 15px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--cor-primaria); color: var(--cor-titulo);
+    }
+    #pecasLista h4:first-child { margin-top: 0; }
+    .peca-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 15px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .peca-item label {
+        font-weight: normal;
+    }
+    .quantidade-input {
+      width: 70px;
+      padding: 8px;
+      text-align: center;
+    }
+    /* --- PREVIEW DAS FOTOS --- */
+    #previewFotos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .preview-img {
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--cor-borda);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Gerador de Laudo Técnico - Bombas de Calor</h1>
+
+  <form id="laudoForm">
+    <div class="form-section">
+      <h2>Informações Gerais</h2>
+      <div class="form-group">
+        <label for="cliente">Cliente:</label>
+        <input type="text" id="cliente" required>
+      </div>
+      <div class="form-group">
+        <label for="raId">RA/ID:</label>
+        <input type="text" id="raId" required>
+      </div>
+      <div class="form-group">
+        <label for="tipoAtendimento">Tipo de Atendimento:</label>
+        <select id="tipoAtendimento" required>
+          <option value="">-- Escolha --</option>
+          <option value="Atendimento Externo">Atendimento Externo</option>
+          <option value="Atendimento Interno">Atendimento Interno</option>
+          <option value="Autorizado">Autorizado</option>
+        </select>
+      </div>
+
+      <div class="form-group hidden" id="localAtendimentoBox">
+        <label for="localAtendimento">Local de Atendimento:</label>
+        <input type="text" id="localAtendimento">
+      </div>
+
+
+      <div class="form-group">
+        <label for="modelo">Modelo do Equipamento:</label>
+        <select id="modelo" required>
+          <option value="">-- Escolha --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="dataFabricacao">Data de Fabricação:</label>
+        <div class="input-with-checkbox">
+            <input type="date" id="dataFabricacao" required>
+            <label><input type="checkbox" onclick="toggleDataFabricacao(this)"> Não tem</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="numSerie">Número de Série:</label>
+        <input type="text" id="numSerie" required>
+      </div>
+      <div class="form-group">
+        <label for="codDefeito">Código de Defeito:</label>
+        <select id="codDefeito" required>
+          <option value="">-- Escolha --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="codCausa">Código de Causa:</label>
+        <select id="codCausa" required>
+          <option value="">-- Escolha --</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="garantia">Está em Garantia?</label>
+        <select id="garantia" required>
+          <option value="">-- Escolha --</option>
+          <option value="Técnica">Técnica</option>
+          <option value="Cortesia">Cortesia</option>
+          <option value="S/ Anomalia">S/ Anomalia</option>
+          <option value="Garantia/Reincidência">Garantia/Reincidência</option>
+          <option value="S/ Garantia">S/ Garantia</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Análise Técnica</h2>
+      <div class="form-group">
+          <label for="obsTecnicas">Observações Técnicas:</label>
+          <textarea id="obsTecnicas" rows="6" required></textarea>
+      </div>
+    </div>
+    
+    <div class="form-section">
+      <h2>Resultados dos Testes</h2>
+      <div class="form-group">
+        <label for="ruido">Ruído (dB):</label>
+        <input type="number" id="ruido" min="0" step="0.1" required>
+      </div>
+      <div class="form-group">
+        <span>Corrente (A):</span>
+        <div class="multi-input-group">
+          <label>R <input type="number" id="correnteR" min="0" step="0.1" required></label>
+          <label>S <input type="number" id="correnteS" min="0" step="0.1" required></label>
+          <label>T <input type="number" id="correnteT" min="0" step="0.1" required></label>
+        </div>
+      </div>
+      <div class="form-group">
+        <span>Tensão (V):</span>
+        <div class="multi-input-group">
+          <label>R <input type="number" id="tensaoR" min="0" step="0.1" required></label>
+          <label>S <input type="number" id="tensaoS" min="0" step="0.1" required></label>
+          <label>T <input type="number" id="tensaoT" min="0" step="0.1" required></label>
+        </div>
+        <div class="checkbox-group" style="margin-top: 10px;">
+          <label><input type="checkbox" name="tipoTensao" value="Tensão Baixa" onclick="handleTipoTensao(this)"> Tensão Baixa</label>
+          <label><input type="checkbox" name="tipoTensao" value="Tensão com Oscilação" onclick="handleTipoTensao(this)"> Tensão com Oscilação</label>
+          <label><input type="checkbox" name="tipoTensao" value="Tensão Alta" onclick="handleTipoTensao(this)"> Tensão Alta</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <span>Pressões (psi):</span>
+        <div class="multi-input-group">
+          <label>Alta <input type="number" id="pressaoAlta" min="0" step="0.1" required></label>
+          <label>Baixa <input type="number" id="pressaoBaixa" min="0" step="0.1" required></label>
+        </div>
+      </div>
+      <div class="form-group">
+        <span>Temperatura da Água (°C):</span>
+        <div class="multi-input-group">
+          <label>Entrada <input type="number" id="tempAguaEntrada" step="0.1" required></label>
+          <label>Saída <input type="number" id="tempAguaSaida" step="0.1" required></label>
+        </div>
+      </div>
+      <div class="form-group">
+        <span>Temperatura do Ar (°C): (Opcional)</span>
+        <div class="multi-input-group">
+          <label>Entrada <input type="number" id="tempArEntrada" step="0.1"></label>
+          <label>Saída <input type="number" id="tempArSaida" step="0.1"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section hidden" id="pecasBox">
+        <h2>Peças para Reposição</h2>
+        <div id="pecasLista"></div>
+    </div>
+
+    <div class="form-section hidden" id="instalacaoBox">
+        <h2>Informações da Instalação</h2>
+        
+        <div class="form-group">
+            <span>Instalação Elétrica</span>
+            <div class="form-group">
+                <label for="disjuntorGeral">Disjuntor Geral (A):</label>
+                <input type="number" id="disjuntorGeral" min="0">
+            </div>
+            <div class="form-group">
+                <label for="disjuntorAparelho">Disjuntor do Aparelho (A):</label>
+                <input type="number" id="disjuntorAparelho" min="0">
+            </div>
+            <div class="form-group">
+                <label for="disjuntorDR">Disjuntor DR (A):</label>
+                <div class="input-with-checkbox">
+                    <input type="number" id="disjuntorDR" min="0">
+                    <label><input type="checkbox" onclick="toggleDisjuntorDR(this)"> Sem DR</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="caboMedidor">Cabo do Medidor ao Disjuntor Geral (mm):</label>
+                <div class="nested-input-group">
+                    <input type="number" id="caboMedidor" min="0">
+                    <label>Distância (m): <input type="number" id="distanciaMedidor" min="0"></label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="caboDisjuntor">Cabo do Disjuntor ao Equipamento (mm):</label>
+                <div class="nested-input-group">
+                    <input type="number" id="caboDisjuntor" min="0">
+                    <label>Distância (m): <input type="number" id="distanciaDisjuntor" min="0"></label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <span>Instalação Hidráulica</span>
+            <div class="form-group">
+                <label for="potenciaMotobomba">Potência da Motobomba:</label>
+                <select id="potenciaMotobomba"><option value="">-- Escolha --</option><option value="1 / 4 CV">1 / 4 CV</option><option value="1 / 3 CV">1 / 3 CV</option><option value="1 / 2 CV">1 / 2 CV</option><option value="3 / 4 CV">3 / 4 CV</option><option value="1 CV">1 CV</option><option value="1,5 CV">1,5 CV</option><option value="2 CV">2 CV</option><option value="2,5 CV">2,5 CV</option><option value="3 CV">3 CV</option></select>
+            </div>
+            <div class="form-group">
+                <label for="marcaMotobomba">Marca da Motobomba:</label>
+                <input type="text" id="marcaMotobomba">
+            </div>
+            <div class="form-group">
+                <label for="retornoAgua">Retorno d'Água Quente:</label>
+                <select id="retornoAgua"><option value="">-- Escolha --</option><option value="Nível Inferior">Nível Inferior</option><option value="Nível Superior">Nível Superior</option><option value="Bico de Hidro">Bico de Hidro</option></select>
+            </div>
+            <div class="form-group">
+                <label for="succaoAgua">Sucção d'Água:</label>
+                <select id="succaoAgua"><option value="">-- Escolha --</option><option value="Nível Inferior">Nível Inferior</option><option value="Nível Superior">Nível Superior</option></select>
+            </div>
+            <div class="form-group">
+                <label for="diametroTubulacao">Diâmetro da Tubulação:</label>
+                <select id="diametroTubulacao"><option value="">-- Escolha --</option><option value="40mm">40mm</option><option value="50mm">50mm</option><option value="60mm">60mm</option><option value="75mm">75mm</option><option value="105mm">105mm</option></select>
+            </div>
+            <div class="form-group">
+                <label for="distanciaPiscina">Distância do Trocador para a Piscina:</label>
+                <select id="distanciaPiscina"><option value="">-- Escolha --</option><option value="Até 2 metros">Até 2 metros</option><option value="Entre 2 e 5 metros">Entre 2 e 5 metros</option><option value="Entre 5 e 8 metros">Entre 5 e 8 metros</option><option value="Entre 8 e 12 metros">Entre 8 e 12 metros</option><option value="Entre 12 e 16 metros">Entre 12 e 16 metros</option><option value="Entre 16 e 20 metros">Entre 16 e 20 metros</option><option value="Maior que 20 metros">Maior que 20 metros</option></select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <span>Informações da Piscina</span>
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img src="medidas.jpg" alt="Exemplo de como medir a piscina" style="max-width: 70%; border-radius: 8px;">
+            </div>
+            <div class="multi-input-group">
+                <label>C1 (m): <input type="number" id="medidaC1" step="0.1"></label>
+                <label>C2 (m): <input type="number" id="medidaC2" step="0.1"></label>
+                <label>L1 (m): <input type="number" id="medidaL1" step="0.1"></label>
+                <label>L2 (m): <input type="number" id="medidaL2" step="0.1"></label>
+                <label>P1 (m): <input type="number" id="medidaP1" step="0.1"></label>
+                <label>P2 (m): <input type="number" id="medidaP2" step="0.1"></label>
+            </div>
+            <div class="form-group">
+                <label for="usaCapa">Usa Capa Térmica?</label>
+                <select id="usaCapa"><option value="">-- Escolha --</option>
+                <option value="Sim, aproximadamente 6 hrs/ dia">Sim, aproximadamente 6 hrs/ dia</option>
+                <option value="Sim, aproximadamente 8 hrs/ dia">Sim, aproximadamente 8 hrs/ dia</option>
+                <option value="Sim, aproximadamente 10 hrs/ dia">Sim, aproximadamente 10 hrs/ dia</option>
+                <option value="Sim, aproximadamente 12 hrs/ dia">Sim, aproximadamente 12 hrs/ dia</option>
+                <option value="Sim, mais que 12 hrs/ dia">Sim, mais que 12 hrs/ dia</option>
+                <option value="Não">Não</option></select>
+            </div>
+            <div class="form-group">
+                <label>No ambiente da Piscina tem:</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="ambientePiscina" value="Borda Infinita"> Borda Infinita</label>
+                    <label><input type="checkbox" name="ambientePiscina" value="Muito Vento"> Muito Vento</label>
+                    <label><input type="checkbox" name="ambientePiscina" value="Muita Sombra"> Muita Sombra</label>
+                    <label><input type="checkbox" name="ambientePiscina" value="Ambiente Fechado"> Ambiente Fechado</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>No ambiente do Aquecedor tem:</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="ambienteAquecedor" value="Pouca Ventilação"> Pouca Ventilação</label>
+                    <label><input type="checkbox" name="ambienteAquecedor" value="Muita Ventilação"> Muita Ventilação</label>
+                    <label><input type="checkbox" name="ambienteAquecedor" value="Ambiente Fechado"> Ambiente Fechado</label>
+                    <label><input type="checkbox" name="ambienteAquecedor" value="Sistema de Duto"> Sistema de Duto</label>
+                    <label><input type="checkbox" name="ambienteAquecedor" value="Outros aquecedores"> Outros aquecedores</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="revestimentoPiscina">Qual o revestimento da piscina:</label>
+                <select id="revestimentoPiscina"><option value="">-- Escolha --</option><option value="Alvenaria">Alvenaria</option><option value="Fibra">Fibra</option><option value="Vinil">Vinil</option></select>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Fotos do Equipamento</h2>
+      <div class="form-group">
+        <label for="fotos">Carregar fotos (múltiplas):</label>
+        <input type="file" id="fotos" multiple accept="image/*">
+        <div id="previewFotos"></div>
+      </div>
+    </div>
+
+    <button type="button" id="btnGerarLaudo" onclick="gerarLaudo()">Gerar Laudo Técnico</button>
+  </form>
+
+<script>
+// --- CONSTANTES PARA A API DO GOOGLE SHEETS ---
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwbgludKESMPdLo3Zgo8Kfh_d-pKIQWuLeC4vWLl91exKrpFIOpsmWeF9We2jxh0BBQzg/exec'; 
+const TOKEN = 'SUA_CHAVE_BEM_SECRETA_AQUI'; 
+
+// --- BANCO DE DADOS INICIAL ---
+const dadosEquipamentos = {
+    modelos: {
+        //Familia SD
+        "SD-25": { familia: "SD", codigo: "16009" },
+        "SD-40": { familia: "SD", codigo: "16010" },
+        "SD-60 220B": { familia: "SD", codigo: "6074" },
+        "SD-60 220T": { familia: "SD", codigo: "6075" },
+        "SD-60 380": { familia: "SD", codigo: "6076" },
+        "SD-80 220B": { familia: "SD", codigo: "6077" },
+        "SD-80 220T": { familia: "SD", codigo: "6078" },
+        "SD-80 380": { familia: "SD", codigo: "6079" },
+        "SD-105 220B": { familia: "SD", codigo: "6080" },
+        "SD-105 220T": { familia: "SD", codigo: "6081" },
+        "SD-105 380": { familia: "SD", codigo: "6082" },
+        "SD-130 220B": { familia: "SD", codigo: "6083" },
+        "SD-130 220T": { familia: "SD", codigo: "6084" },
+        "SD-130 380": { familia: "SD", codigo: "6085" },
+        "SD-160 220T": { familia: "SD", codigo: "6086" },
+        "SD-160 380": { familia: "SD", codigo: "6087" },
+        "SD-180 220T": { familia: "SD", codigo: "21615" },
+        "SD-180 380": { familia: "SD", codigo: "22076" },
+
+        //Familia NEW SD
+        "NEW SD-25": { familia: "NEW SD", codigo: "26438" },
+        "NEW SD-40": { familia: "NEW SD", codigo: "26431" },
+        "NEW SD-60 220B": { familia: "NEW SD", codigo: "26432" },
+        "NEW SD-60 220T": { familia: "NEW SD", codigo: "26433" },
+        "NEW SD-60 380": { familia: "NEW SD", codigo: "26434" },
+        "NEW SD-80 220B": { familia: "NEW SD", codigo: "26435" },
+        "NEW SD-80 220T": { familia: "NEW SD", codigo: "26436" },
+        "NEW SD-80 380": { familia: "NEW SD", codigo: "26437" },
+
+        //Familia TH
+        "TH-10": { familia: "TH", codigo: "22969" },
+        "TH-25": { familia: "TH", codigo: "20100" },
+        "TH-40": { familia: "TH", codigo: "20101" },
+        "TH-60 220B": { familia: "TH", codigo: "23122" },
+        "TH-60 220T": { familia: "TH", codigo: "23123" },
+        "TH-60 380": { familia: "TH", codigo: "23124" },
+        "TH-80 220B": { familia: "TH", codigo: "22990" },
+        "TH-80 220T": { familia: "TH", codigo: "23125" },
+        "TH-80 380": { familia: "TH", codigo: "23126" },
+
+        //Familia THI
+        "THI-25": { familia: "THI", codigo: "25986" },
+        "THI-40": { familia: "THI", codigo: "25987" },
+        "THI-60": { familia: "THI", codigo: "25988" },
+        "THI-80": { familia: "THI", codigo: "25989" },
+
+        //Familia TIV
+        "TIV-25": { familia: "TIV", codigo: "25698" },
+        "TIV-40": { familia: "TIV", codigo: "25702" },
+        "TIV-65": { familia: "TIV", codigo: "25704" },
+        "TIV-75": { familia: "TIV", codigo: "25706" },
+        "TIV-15": { familia: "TIV", codigo: "26638" },
+    },
+    defeitos: {
+        "BCVG00": "VAZAMENTO DE GAS NA TUBULAÇÃO DO FILTRO", 
+        "BCVG01": "VAZAMENTO DE GAS NO CORPO DO FILTRO", 
+        "BCVG02": "VAZAMENTO DE GAS NO CONDENSADOR (SOLDA C/ TITANIO)",
+        "BCVG03": "VAZAMENTO DE GAS NA ROSCA DO CONDENSADOR",
+        "BCVG04": "VAZAMENTO DE GAS NA TUBULAÇÃO DE SUCÇÃO",
+        "BCVG05": "VAZAMENTO DE GAS NA TUBULAÇÃO DE DESCARGA",
+        "BCVG06": "VAZAMENTO DE GAS NA VALVULA DE SERVIÇO DE BAIXA",
+        "BCVG07": "VAZAMENTO DE GAS NA VALVULA DE SERVIÇO DE ALTA",
+        "BCVG08": "VAZAMENTO DE GAS NA ENTRADA DE GÁS DO EVAPORADOR",
+        "BCVG09": "VAZAMENTO DE GAS NA SAIDA DE GAS DO EVAPORADOR",
+        "BCVG10": "VAZAMENTO DE GAS NA SERPENTINA DO EVAPORADOR",
+        "BCVG11": "VAZAMENTO DE GAS NO BOLSÃO DO CAPILAR",
+        "BCVG12": "VAZAMENTO DE GAS NA TUBULAÇÃO DO CONDENSADOR TUBI IN TUBI",
+        "BCVG13": "VAZAMENTO DE GAS NO CORPO DO PRESSOSTATO DE BAIXA",
+        "BCVG14": "VAZAMENTO DE GAS NO CORPO DO PRESSOSTATO DE ALTA",
+        "BCVG15": "VAZAMENTO DE GAS NO CORPO DO COMPRESSOR",
+        "BCVG17": "VAZAMENTO NO CAPILAR DA VÁLVULA DE EXPANSÃO",
+        "BCVG18": "VAZAMENTO DE GAS NA SERPENTINA DO EVAPORADOR",
+        "BCVG19": "VAZAMENTO DE GAS NO ELO DO EVAPORADOR",
+        "BCVG20": "VAZAMENTO DE GÁS NA VÁLVULA DE EXPANSÃO",
+        "BCVA00": "VAZAMENTO D'ÁGUA NO CAVALETE",
+        "BCVA01": "VAZAMENTO D'ÁGUA NO CONDENSADOR",
+        "BCVA02": "VAZAMENTO D'ÁGUA NO FLUXOSTATO",
+        "BCVA03": "VAZAMENTO D'ÁGUA NO POÇO TERMOMÉTRICO DE SÁIDA D'ÁGUA",
+        "BCEN00": "FILTRO ENTUPIDO",
+        "BCEN01": "CAPILAR ENTUPIDO",
+        "BCEN02": "DISTRIBUIDOR DE LIQUIDO ENTUPIDO",
+        "BCEN03": "VÁVULA DE EXPANSÃO ENTUPIDA",
+        "BCEN04": "EVAPORADOR ENTUPIDO",
+        "BCCQ00": "COMPRESSOR QUEIMADO",
+        "BCCQ01": "COMPRESSOR TRAVADO",
+        "BCCQ02": "COMPRESSOR COM FUGA",
+        "BCCQ03": "COMPRESSOR NÃO ENTRA EM FUNCIONAMENTO",
+        "BCCQ08": "FURADO POR OXIDAÇÃO",
+        "BCMT00": "MOTOR VENTILADOR TRAVADO",
+        "BCMT01": "MOTOR VENTILADOR QUEIMADO",
+        "BCFX00": "FLUXOSTATO NÃO FUNCIONA",
+        "BCFX01": "BAIXO FLUXO D'ÁGUA",
+        "BCPB00": "PRESSOSTATO DE BAIXA NÃO ATUA",
+        "BCPB01": "DESLIGANDO POR PRESSÃO BAIXA",
+        "BCPA00": "PRESSOSTATO DE ALTA NÃO ATUA",
+        "BCPA01": "DESLIGANDO POR PRESSÃO ALTA",
+        "BCDG00": "DEGELO NÃO ATUA",
+        "BCCW00": "MINI CONTATOR TRAVADO",
+        "BCCW01": "MINI CONTATOR QUEIMADO",
+        "BCCW02": "MINI CONTATOR C/ BOBINA DERRETIDA",
+        "BCCW03": "MINI CONTATOR S/ CONTINUIDADE NOS CONTATOS",
+        "BCCW04": "MINI CONTATOR C/ BOBINA ABERTA",
+        "BCCC00": "CONTATOR TRAVADO",
+        "BCCC01": "CONTATOR QUEIMADO (KAYAL)",
+        "BCCC02": "CONTATOR C/ BOBINA DERRETIDA",
+        "BCCC03": "CONTATOR S/ CONTINUIDADE NOS CONTATOS",
+        "BCCC04": "CONTATOR C/ BOBINA ABERTA",
+        "BCCC05": "CONTATOR QUEIMADO (CHINT)",
+        "BCTQ00": "TRANSFORMADOR QUEIMADO",
+        "BCTQ01": "TRANSFORMADOR COM CABO SOLTO",
+        "BCTQ02": "JUMPER DE ALIMENTAÇÃO SOLTO",
+        "BCRQ00": "RELE DE PARTIDA QUEIMADO",
+        "BCRQ01": "RELE DE PARTIDA COM CONTATO ABERTO",
+        "BCPC00": "CAPACITOR DE PARTIDA QUEIMADO",
+        "BCPT00": "PTC QUEIMADO",
+        "BCCA00": "CAPACITOR DE TRABALHO QUEIMADO",
+        "BCCV00": "CAPACITOR DO MOTOR VENTILADOR QUEIMADO",
+        "BCMN00": "MONITOR DE TENSÃO QUEIMADO",
+        "BCHQ00": "HÉLICE QUEBRADA",
+        "BCHQ01": "HÉLICE COM FOLGA NO EIXO",
+        "BCNF00": "NÃO FUNCIONA",
+        "BCNF01": "PAINEL APAGADO",
+        "BCQB00": "PAINEL TRINCADO",
+        "BCQB01": "PAINEL AMARELADO",
+        "BCQB02": "FALHA NO ACABAMENTO ( RISCOS, CORTES)",
+        "BCFG00": "MÁQUINA PEGOU FOGO",
+        "BCAR00": "ALTO RUÍDO",
+        "BCCH00": "CHAVE CONTINENTAL COM DEFEITO",
+        "BCTU00": "TEMPORIZADOR NÃO ATUA",
+        "BCSA00": "SEM ANOMALIA",
+        "BCCO00": "EXIBIÇÃO DE TEMPERATURA INCORRETA",
+        "BCCO01": "CONFIGURAÇÃO DO DEGELO",
+        "BCCO03": "DISPLAY COM TRAÇOS",
+        "BCCO04": "CONFIGURAÇÃO DO CONT. TOUCH",
+        "BCCO05": "NÃO DESLIGA POR TEMPERATURA SELECIONADA",
+        "BCCO06": "CONTROLADOR TOUCH NÃO LIGA",
+        "BCCO07": "DISPLAY TOUCH DESATUALIZADO( SEM ICONE DE MOTOBOMBA)",
+        "BCC008": "PLACA ELETRONICA QUEIMADA",
+        "BCTD00": "TERMOTATO DIGITAL QUEIMADO",
+        "BCTD01": "TERMOSTATO ANALOGICO NÃO FECHA CONTATO",
+        "BCCG00": "MÁQUINA CONGELANDO",
+        "BCCG01": "MAQ. TH TIV CONGELANDO",
+        "BCRE00": "REINSTALAÇÃO",
+        "BCPE00": "CONDENSADOR ESTUFADO",
+        "BCIN00": "INSTALAÇÃO DE EQUIPAMENTO",
+        "BCIN01": "INSTALAÇÃO INCORRETA",
+        "BCEV01": "EVAPORADOR AMASSADO ( SEM ÍNDICES DE VAZAMENTO)",
+        "BCAM00": "CORRENTE ALTA",
+        "BCGR00": "GRADE OXIDADA",
+        "BCGR01": "PRESSÃO BAIXA",
+        "BCGR20": "INFILTRAÇÃO NA CAIXA HERMETICA"
+
+    },
+    causas: {
+        "C01": "Componente Queimado", 
+        "CBC000": "ATRITO ENTRE OS CAPILARES",
+        "CBC001": "ATRITO COM A TUBULAÇÃO DO CONDENSADOR",
+        "CBC002": "ATRITO NA TUBULAÇÃO DO DISTRIBUIDOR DE LIQUIDO",
+        "CBC003": "ATRITO NA TUBULAÇÃO DO EVAPORADOR",
+        "CBC004": "FALTA DE APERTO NA VÁLVULA SCHRADER",
+        "CBC005": "FALHA NO PROCESSO (PRODUÇÃO)",
+        "CBC006": "FALHA NO PROCESSO (FORNECEDOR)",
+        "CBC007": "CORPO DO FILTRO TRINCADO",
+        "CBC008": "DESGASTE NATURAL (TEMPO DE USO)",
+        "CBC009": "CORPO DO PRESSOSTATO (FORNECEDOR)",
+        "CBC010": "TRINCA NO TUBO",
+        "CBC011": "VIBRAÇÃO NO CAPILAR",
+        "CBC012": "FALHA NO PROCESSO (ASSISTÊNCIA)",
+        "CBC013": "VAZAMENTO DE GAS NA SAIDA DO EVAPORADOR",
+        "CBC014": "VAZAMENTO DE GAS NO BOLSÃO DO TUBO DA VALV. SHIREIDER",
+        "CBC015": "TRINCA NO FLUXOSTATO",
+        "CBC016": "FALTA DE APERTO NO FLUXOSTATO",
+        "CBC017": "FLUXOSTATO S/ BORRACHA",
+        "CBC018": "FALTA DE APERTO NA UNIÃO DO CONDENSADOR",
+        "CBC019": "TRINCA NO CONDENSADOR",
+        "CBC020": "REDUÇÃO NO SISTEMA HIDRÁULICO",
+        "CBC021": "FURO NO POÇO TERMOMÉTRICO DEVIDO AO FLUXO DE SAÍDA D'ÁGUA",
+        "CBC030": "FULIGEM NA TUBULAÇÃO",
+        "CBC031": "FILTRO SATURADO",
+        "CBC032": "DEFEITO MECÂNICO NA VÁLVULA",
+        "CBC033": "CAPILAR OBSTRUÍDO",
+        "CBC040": "INFILTRAÇÃO NA CAIXA HÉRMETICA",
+        "CBC041": "SOBRETENSÃO",
+        "CBC042": "SUBTENSÃO",
+        "CBC043": "FALHA NO MONITOR DE TENSÃO",
+        "CBC044": "RELÉ COM CONTATO COLADO",
+        "CBC045": "EXCESSO DE PARTIDA POR INSTALAÇÃO INCORRETA",
+        "CBC046": "FALHA MECANICA",
+        "CBC047": "UMIDADE NO SISTEMA",
+        "CBC048": "BAIXA ISOLAÇÃO DA BOBINA",
+        "CBC049": "SUPERAQUECIMENTO",
+        "CBC050": "CONTATOR DE POTÊNCIA KAYAL",
+        "CBC051": "TRABALHO COM FASES INVERTIDAS",
+        "CBC052": "MINI CONTATOR KAYAL (50 HZ)",
+        "CBC053": "RELE TERMICO QUEIMADO",
+        "CBC054": "BOBINA DO CONTATOR QUEIMADA ( CHINT)",
+        "CBC055": "FALTA DE APERTO NOS TERMINAIS DO CONTATOR",
+        "CBC056": "DISJUNTOR COM DEFEITO",
+        "CBC057": "FALTA DE APERTO NO BORNES",
+        "CBC060": "INFILTRAÇÃO MOTOR LEKWA LEKVA",
+        "CBC061": "INFILTRAÇÃO NO MOTOR VENTILADOR",
+        "CBC062": "OXIDAÇÃO POR MARESIA",
+        "CBC063": "CAPACITOR FORA DA ESPECIFICAÇÃO",
+        "CBC064": "CAPACITOR ESTOURADO",
+        "CBC065": "MOTOR VENTILADOR COM ROLAMENTO DANIFICADO",
+        "CBC066": "MOTOR VENTILADOR WEG 1/20 CV A.H. QUEIMADO",
+        "CBC077": "MOTOR VENTILADOR COM ALTO RUÍDO",
+        "CBC070": "PALHETA TRAVADA",
+        "CBC071": "RELÉ NÃO ATUA",
+        "CBC072": "PALHETA CORTADA",
+        "CBC073": "CABO MAL CRIMPADO",
+        "CBC074": "FALHA NO CONTATO NF",
+        "CBC075": "PRESSOSTATO D'ÁGUA DESREGULADO",
+        "CBC080": "CONTATO COLADO",
+        "CBC081": "CABO MAL CRIMPADO",
+        "CBC082": "PRESSOSTATO INCORRETO",
+        "CBC083": "FALTA DE APERTO NO PRESSOSTATO",
+        "CBC085": "CAPILA DO DEGELO ROMPIDO",
+        "CBC086": "POSIÇÃO INCORRETA",
+        "CBC087": "REGULAGEM INCORRETA",
+        "CBC100": "FUGA DE CORRENTE NOS CABOS",
+        "CBC091": "SOBRECARGA",
+        "CBC102": "OXIDAÇÃO NOS CONTATOS",
+        "CBC103": "BOBINA QUEIMADA",
+        "CBC118": "MINI CONTATOR EM CURTO",
+        "CBC121": "BOBINA ABERTA",
+        "CBC122": "CONTATO ABERTO, DEFEITO DE FABRICAÇÃO DO FORNECEDOR",
+        "CBC127": "ESPECIFICAÇÃO INCORRETA",
+        "CBC130": "LIGAÇÃO INCORRETA",
+        "CBC135": "MODELO DESATUALIZADO",
+        "CBC140": "SUPORTE MOTOR VENTILADOR QUEBRADO",
+        "CBC141": "HÉLICE COM FOLGA",
+        "CBC142": "COMPRESSOR COM DEFEITO MECANICO",
+        "CBC145": "CHAVE CONTINENTAL QUEIMADA",
+        "CBC150": "ERRO DE MONTAGEM (TERCEIROS)",
+        "CBC151": "MAQUINA SUBDIMENCIONADA",
+        "CBC152": "INSTALAÇÃO INCORRETA",
+        "CBC153": "NADA EVIDENCIADO",
+        "CBC160": "PLACA DE COMANDO COM DEFEITO",
+        "CBC161": "SENSOR COM DEFEITO",
+        "CBC162": "PROGRAMAÇÃO DO PAINEL",
+        "CBC163": "RELÉ QUEBRADO",
+        "CBC164": "DISPLAY QUEIMADO",
+        "CBC165": "CABO EXTENSOR COM DEFEITO",
+        "CBC166": "DISPLAY SEM ICONE DE MOTOBOMBA",
+        "CBC167": "PLACA DESATUALIZADA",
+        "CBC170": "INFILTRAÇÃO NO PAINEL",
+        "CBC180": "QUEDA EM TRANSPORTE",
+        "CBC190": "CAPILAR COM TAMANHO ERRADO",
+        "CBC191": "HÉLICE QUEBRADA",
+        "CBC192": "TUBO DO CAPILAR DO EVAPORADOR AMASSADO",
+        "CBC193": "DEGELO MECÂNICO ATUANDO ABAIXO DE 0°",
+        "CBC194": "OBSTRUÇÃO NO EVAPORADOR",
+        "CBC200": "MANUTENÇÃO PREVENTIVA",
+        "CBC220": "CANOPLA TRINCADA",
+        "CBC221": "CANOPLA COM BORRACHA SOLTA",
+        "CBC222": "SEM CAPA ACÚSTICA",
+        "CBC230": "CHAVE CONTINENTAL NO MODO ANALÓGICO",
+        "CBC240": "ENTUPIMENTO NO DISTRIBUIDOR DE LÍQUIDO",
+        "CBC250": "EXCESSO DE FLUÍDO REFRIGERANTE",
+        "CBC251": "VALVULA DE EXPANSÃO FECHADA",
+        "CBC252": "BAIXO FLUXO DE ÁGUA",
+        "CBC260": "MAQ. NO LABORATÓRIO DA SODRAMAR PARA DESCOBRIR A CAUSA",
+        "CBC270": "BYPASS ABERTO",
+        "CBC280": "BYPASS ABERTO",
+        "CBC300": "MOTOBOMBA DIMENCIONADA ERRADA",
+        "CBC310": "FORNECEDOR",
+        "CBC320": "PINO DE VALVULA DE SERVIÇO AVARIADO",
+        "CBC330": "COMPRESSOR NÃO PARTE",
+        "CBC340": "PLACA ELETRÔNICA COM DEFEITO",
+        "CBC350": "CABO SOLTO",
+    },
+    pecas: {
+        "Equipamentos Elétricos": { 
+            "23931": "CONTATOR BIPOLAR 32A EM AC8A 24V 50/60 HZ",
+            "23930": "CONTATOR TRIPOLAR 28A EM AC8A 24V 50/60 HZ",
+            "23764": "CONTATOR TRIPOLAR 32A EM AC8A 24V 50/60 HZ",
+            "23765": "CONTATOR BIPOLAR 25A EM AC8A 24V 50/60 HZ",
+            "8447": "TEMPORIZADOR 24V",
+            "8286": "TERMOSTATO ANALÓGICO",
+            "8463": "TRANSFORMADOR",
+            "10171": "TERMOSTATO DEGELO (KIT DEGELO)",
+            "8883": "CHAVE CONTINENTAL",
+            "8292": "PRESSOSTATO DE BAIXA",
+            "8291": "PRESSOSTATO DE ALTA",
+            "8300": "TERMOSTATO DIGITAL",
+            "8462": "MONITOR DE TENSÃO 220V",
+            "8487": "MONITOR DE TENSÃO 380V",
+            "8339": "LED VERDE 24V",
+            "8340": "LED VERMELHO 24V",
+            "8338": "LED AMARELO 24V",
+            "8392": "CAPACITOR 5 UF",
+            "8656": "CAPACITOR 10 UF",
+            "8852": "CAPACITOR 20 UF",
+            "8853": "CAPACITOR 30 UF",
+            "8854": "CAPACITOR 45 UF",
+            "8855": "CAPACITOR 50 UF",
+            "8856": "CAPACITOR 60 UF",
+            "23728": "CAPACITOR 88 - 108",
+            "8385": "CAPACITOR 270 - 324",
+            "8387": "RELÉ",
+            "8265": "CAPACITOR MOTOR VENTILADOR ¼",
+            "8310": "CAPACITOR MOTOR VENTILADOR ½",
+        },
+
+        "Caixas Herméticas": { 
+            "24829": "CAIXA HERMÉTICA PARA TH40 / SD40",
+            "24830": "CAIXA HERMÉTICA PARA SD60 / TH60",
+            "24831": "CAIXA HERMÉTICA PARA SD80 / TH80",
+            "24832": "CAIXA HERMÉTICA PARA SD105",
+            "24833": "CAIXA HERMÉTICA PARA SD130",
+            "24834": "CAIXA HERMÉTICA PARA SD25 / TH25",
+        },
+
+        "Acessórios": { 
+            "25262": "MOTOR SD25/40/60/80",
+            "23969": "HÉLICE SD25/40/60/80 E TH25/40/60/80",
+            "25372": "GRADE SD25 E TH25/40/60/80",
+            "26064": "SUPORTE SD25",
+            "23970": "MOTOR TH10/25/40/60/80",
+            "25373": "GRADE SD40/60/80",
+            "24439": "SUPORTE SD40/60/80",
+            "24441": "SUPORTE TH25/80",
+            "24436": "SUPORTE TH40/60",
+            "25153": "MOTOR SD105/130/160/180",
+            "15521": "HÉLICE SD105/130/160/180",
+            "25634": "GRADE SD105/130/160/180",
+            "8471": "SUPORTE SD105/130/160/180",
+ 
+        },
+
+        "Compressores do Trocador": { 
+            "25371": "COMPRESSOR PARA TROCADOR TH 10",
+            "8417": "COMPRESSOR PARA TROCADOR SD 25",
+            "8490": "COMPRESSOR PARA TROCADOR SD 40",
+            "8492": "COMPRESSOR PARA TROCADOR SD 60 A",
+            "8811": "COMPRESSOR PARA TROCADOR SD 60 B",
+            "8812": "COMPRESSOR PARA TROCADOR SD 60 C",
+            "8813": "COMPRESSOR PARA TROCADOR SD 80 A",
+            "8814": "COMPRESSOR PARA TROCADOR SD 80 B",
+            "8816": "COMPRESSOR PARA TROCADOR SD 80 C",
+            "8817": "COMPRESSOR PARA TROCADOR SD 105 A",
+            "8819": "COMPRESSOR PARA TROCADOR SD 105 B",
+            "8820": "COMPRESSOR PARA TROCADOR SD 105 C",
+            "8418": "COMPRESSOR PARA TROCADOR SD 130 A",
+            "8821": "COMPRESSOR PARA TROCADOR SD 130 B",
+            "8822": "COMPRESSOR PARA TROCADOR SD 130 C",
+            "8823": "COMPRESSOR PARA TROCADOR SD 160 B",
+            "8824": "COMPRESSOR PARA TROCADOR SD 160 C",
+            "23721": "COMPRESSOR 4HP SD/TH80A E SD105A R410A",
+            "25754": "COMPRESSOR DC - TIV 25/35/45",
+            "25755": "COMPRESSOR DC - TIV 65/75",
+        },
+
+        "Reoperação Frigorífica": { 
+            "25081": "FILTRO PARA SD105 A 160",
+            "8315": "VÁLVULA 3HW",
+            "8316": "VÁLVULA 8HW",
+            "13860": "NOVA CARGA",
+        }
+    }
+};
+
+// --- FUNÇÕES DE PREENCHIMENTO E LÓGICA DO FORMULÁRIO ---
+window.onload = function() {
+    const modeloSelect = document.getElementById('modelo');
+    const defeitoSelect = document.getElementById('codDefeito');
+    const causaSelect = document.getElementById('codCausa');
+    for (const nomeModelo in dadosEquipamentos.modelos) {
+        modeloSelect.innerHTML += `<option value="${nomeModelo}">${nomeModelo}</option>`;
+    }
+    for (const codDefeito in dadosEquipamentos.defeitos) {
+        defeitoSelect.innerHTML += `<option value="${codDefeito}">${codDefeito} - ${dadosEquipamentos.defeitos[codDefeito]}</option>`;
+    }
+    for (const codCausa in dadosEquipamentos.causas) {
+        causaSelect.innerHTML += `<option value="${codCausa}">${codCausa} - ${dadosEquipamentos.causas[codCausa]}</option>`;
+    }
+};
+document.getElementById('tipoAtendimento').addEventListener('change', function() {
+    // --- Pega os elementos que serão manipulados ---
+    const pecasBox = document.getElementById('pecasBox');
+    const instalacaoBox = document.getElementById('instalacaoBox');
+    const listaPecas = document.getElementById('pecasLista');
+    const localAtendimentoBox = document.getElementById('localAtendimentoBox');
+    const localAtendimentoInput = document.getElementById('localAtendimento');
+    const tipoSelecionado = this.value;
+
+    // --- Lógica para o campo "Local de Atendimento" (AGORA COM .disabled) ---
+    if (tipoSelecionado === 'Atendimento Externo' || tipoSelecionado === 'Autorizado') {
+        localAtendimentoBox.classList.remove('hidden');
+        localAtendimentoInput.disabled = false; // HABILITA o campo
+        localAtendimentoInput.required = true;  // Torna obrigatório
+    } else {
+        localAtendimentoBox.classList.add('hidden');
+        localAtendimentoInput.disabled = true;  // DESABILITA o campo (CHAVE DA CORREÇÃO)
+        localAtendimentoInput.required = false; // Remove a obrigatoriedade
+        localAtendimentoInput.value = '';       // Limpa o valor
+    }
+
+    // --- Lógica para a seção "Informações da Instalação" ---
+    if (tipoSelecionado === 'Atendimento Externo' || tipoSelecionado === 'Autorizado') {
+        instalacaoBox.classList.remove('hidden');
+    } else {
+        instalacaoBox.classList.add('hidden');
+    }
+
+    // --- Lógica para a seção "Peças para Reposição" ---
+    listaPecas.innerHTML = '';
+    // A seção de peças aparece para todos os tipos de atendimento
+    if (tipoSelecionado) {
+        pecasBox.classList.remove('hidden');
+        for (const categoria in dadosEquipamentos.pecas) {
+            listaPecas.innerHTML += `<h4>${categoria}</h4>`;
+            for (const codigo in dadosEquipamentos.pecas[categoria]) {
+                const nomePeca = dadosEquipamentos.pecas[categoria][codigo];
+                listaPecas.innerHTML += `
+                        <div class="peca-item">
+                            <label><input type="checkbox" name="pecas" value="${codigo}" data-nome="${nomePeca}"> ${nomePeca}</label>
+                            <input type="number" class="quantidade-input" value="1" min="1">
+                        </div>`;
+            }
+        }
+    } else {
+        pecasBox.classList.add('hidden');
+    }
+});
+const imagensParaLaudo = [];
+document.getElementById("fotos").addEventListener("change", function(event) {
+    const preview = document.getElementById("previewFotos");
+    preview.innerHTML = "";
+    imagensParaLaudo.length = 0;
+    Array.from(event.target.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.createElement("img");
+            img.src = e.target.result;
+            img.classList.add("preview-img");
+            preview.appendChild(img);
+            imagensParaLaudo.push(e.target.result);
+        }
+        reader.readAsDataURL(file);
+    });
+});
+function handleTipoTensao(checkboxClicado) {
+    document.getElementsByName("tipoTensao").forEach(cb => {
+        if (cb !== checkboxClicado) cb.checked = false;
+    });
+}
+function toggleDisjuntorDR(checkbox) {
+    const inputDR = document.getElementById('disjuntorDR');
+    inputDR.disabled = checkbox.checked;
+    if (checkbox.checked) inputDR.value = '';
+}
+function toggleDataFabricacao(checkbox) {
+    const inputData = document.getElementById('dataFabricacao');
+    inputData.disabled = checkbox.checked;
+    if (checkbox.checked) inputData.value = '';
+}
+
+
+// --- FUNÇÃO GERAR LAUDO E ENVIAR PARA PLANILHA ---
+function gerarLaudo() {
+    // 1. VALIDAÇÃO DOS CAMPOS
+    const erros = [];
+    const nomesDosCampos = {
+        cliente: "Cliente", raId: "RA/ID", tipoAtendimento: "Tipo de Atendimento",
+        modelo: "Modelo do Equipamento", 
+        numSerie: "Número de Série", codDefeito: "Código de Defeito",
+        codCausa: "Código de Causa", garantia: "Garantia",
+        obsTecnicas: "Observações Técnicas",
+        ruido: "Ruído", correnteR: "Corrente (R)", correnteS: "Corrente (S)",
+        correnteT: "Corrente (T)", tensaoR: "Tensão (R)", tensaoS: "Tensão (S)",
+        tensaoT: "Tensão (T)", pressaoAlta: "Pressão Alta", pressaoBaixa: "Pressão Baixa",
+        tempAguaEntrada: "Temperatura da Água (Entrada)", tempAguaSaida: "Temperatura da Água (Saída)"
+    };
+
+    const tipoAtendimentoSelecionado = document.getElementById('tipoAtendimento').value;
+    if (tipoAtendimentoSelecionado === 'Atendimento Externo' || tipoAtendimentoSelecionado === 'Autorizado') {
+        if (!document.getElementById('localAtendimento').value) {
+            erros.push("O campo 'Local de Atendimento' é obrigatório.");
+        }
+    }
+    
+    // Validação especial para data de fabricação
+    const dataFabricacaoInput = document.getElementById('dataFabricacao');
+    if (!dataFabricacaoInput.disabled && !dataFabricacaoInput.value) {
+        erros.push("O campo 'Data de Fabricação' é obrigatório (ou marque 'Não tem').");
+    }
+
+    for (const id in nomesDosCampos) {
+        const campo = document.getElementById(id);
+        if (!campo.value) {
+            erros.push(`O campo '${nomesDosCampos[id]}' é obrigatório.`);
+        }
+    }
+    if (imagensParaLaudo.length === 0) {
+        erros.push("É necessário anexar pelo menos uma foto.");
+    }
+    if (erros.length > 0) {
+        alert("Por favor, corrija os seguintes erros:\n\n- " + erros.join("\n- "));
+        return;
+    }
+
+    // 2. COLETA DE DADOS
+    const modeloSelecionado = document.getElementById("modelo").value;
+    const infoModelo = dadosEquipamentos.modelos[modeloSelecionado];
+    const codDefeitoSelecionado = document.getElementById("codDefeito").value;
+    const nomeDefeito = dadosEquipamentos.defeitos[codDefeitoSelecionado];
+    const codCausaSelecionado = document.getElementById("codCausa").value;
+    const nomeCausa = dadosEquipamentos.causas[codCausaSelecionado];
+    const tempAguaEntrada = parseFloat(document.getElementById("tempAguaEntrada").value);
+    const tempAguaSaida = parseFloat(document.getElementById("tempAguaSaida").value);
+    const deltaTempAgua = (tempAguaSaida - tempAguaEntrada).toFixed(2);
+    
+    const disjuntorDRInput = document.getElementById('disjuntorDR');
+    const disjuntorDRValue = disjuntorDRInput.disabled ? "Sem DR" : disjuntorDRInput.value + " A";
+
+    const dataFabricacaoValue = dataFabricacaoInput.disabled ? "Não tem" : new Date(dataFabricacaoInput.value).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
+
+    // Objeto para o LAUDO VISUAL
+    const laudoData = {
+        raId: document.getElementById("raId").value,
+        cliente: document.getElementById("cliente").value,
+        dataGeracao: new Date().toLocaleDateString('pt-BR'),
+        equipamento: modeloSelecionado,
+        familiaEquipamento: infoModelo.familia,
+        codigoEquipamento: infoModelo.codigo,
+        numSerie: document.getElementById("numSerie").value,
+        dataFabricacao: dataFabricacaoValue,
+        defeito: `${codDefeitoSelecionado} - ${nomeDefeito}`,
+        causa: `${codCausaSelecionado} - ${nomeCausa}`,
+        garantia: document.getElementById("garantia").value,
+        atendimento: document.getElementById("tipoAtendimento").value,
+        localAtendimento: document.getElementById("localAtendimento").value,
+        obsTecnicas: document.getElementById("obsTecnicas").value.replace(/\n/g, '<br>'),
+        ruido: `${document.getElementById("ruido").value} dB`,
+        corrente: `R: ${document.getElementById("correnteR").value}A, S: ${document.getElementById("correnteS").value}A, T: ${document.getElementById("correnteT").value}A`,
+        tensao: `R: ${document.getElementById("tensaoR").value}V, S: ${document.getElementById("tensaoS").value}V, T: ${document.getElementById("tensaoT").value}V`,
+        tipoTensao: Array.from(document.querySelectorAll('input[name="tipoTensao"]:checked')).map(el => el.value).join(', ') || 'Normal',
+        pressao: `Alta: ${document.getElementById("pressaoAlta").value} psi, Baixa: ${document.getElementById("pressaoBaixa").value} psi`,
+        deltaTempAgua: `${deltaTempAgua}°C`,
+        tempAgua: `Entrada: ${document.getElementById("tempAguaEntrada").value}°C, Saída: ${document.getElementById("tempAguaSaida").value}°C`,
+        tempAr: `Entrada: ${document.getElementById("tempArEntrada").value || 'N/A'}°C, Saída: ${document.getElementById("tempArSaida").value || 'N/A'}°C`,
+        pecasSelecionadas: Array.from(document.querySelectorAll('#pecasLista input[type="checkbox"]:checked')).map(el => {
+            const container = el.closest('.peca-item');
+            const quantidadeInput = container.querySelector('.quantidade-input');
+            return { codigo: el.value, nome: el.dataset.nome, quantidade: quantidadeInput.value };
+        }),
+        instalacaoEletrica: {
+            disjuntorGeral: `${document.getElementById("disjuntorGeral").value} A`,
+            disjuntorAparelho: `${document.getElementById("disjuntorAparelho").value} A`,
+            disjuntorDR: disjuntorDRValue,
+            caboMedidor: `${document.getElementById("caboMedidor").value} mm / Distância: ${document.getElementById("distanciaMedidor").value} m`,
+            caboDisjuntor: `${document.getElementById("caboDisjuntor").value} mm / Distância: ${document.getElementById("distanciaDisjuntor").value} m`,
+        },
+        instalacaoHidraulica: {
+            potenciaMotobomba: document.getElementById("potenciaMotobomba").value,
+            marcaMotobomba: document.getElementById("marcaMotobomba").value,
+            retornoAgua: document.getElementById("retornoAgua").value,
+            succaoAgua: document.getElementById("succaoAgua").value,
+            diametroTubulacao: document.getElementById("diametroTubulacao").value,
+            distanciaPiscina: document.getElementById("distanciaPiscina").value,
+        },
+        infoPiscina: {
+            medidas: `C1: ${document.getElementById("medidaC1").value}m, C2: ${document.getElementById("medidaC2").value}m, L1: ${document.getElementById("medidaL1").value}m, L2: ${document.getElementById("medidaL2").value}m, P1: ${document.getElementById("medidaP1").value}m, P2: ${document.getElementById("medidaP2").value}m`,
+            usaCapa: document.getElementById("usaCapa").value,
+            ambientePiscina: Array.from(document.querySelectorAll('input[name="ambientePiscina"]:checked')).map(el => el.value).join(', '),
+            ambienteAquecedor: Array.from(document.querySelectorAll('input[name="ambienteAquecedor"]:checked')).map(el => el.value).join(', '),
+            revestimentoPiscina: document.getElementById("revestimentoPiscina").value,
+        },
+        imagens: imagensParaLaudo
+    };
+    
+    // Objeto para a PLANILHA (formato esperado pelo Apps Script)
+    const payloadParaPlanilha = {
+        token: TOKEN,
+        raId: laudoData.raId,
+        dataAtendimento: laudoData.dataGeracao,
+        localAtendimento: laudoData.localAtendimento,
+        cliente: laudoData.cliente,
+        modelo: laudoData.equipamento,
+        codigo: laudoData.codigoEquipamento,
+        familia: laudoData.familiaEquipamento,
+        dataFabricacao: laudoData.dataFabricacao,
+        defeito: nomeDefeito,
+        codigoDefeito: codDefeitoSelecionado,
+        causa: nomeCausa,
+        codigoCausa: codCausaSelecionado,
+        tipoGarantia: laudoData.garantia,
+        atendimento: laudoData.atendimento,
+        pecas: laudoData.pecasSelecionadas
+    };
+
+    const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+    const caminhoLogo = basePath + 'logolaudo.jpg';
+
+    // 3. GERAÇÃO DA NOVA JANELA
+    const novaJanela = window.open('', '_blank');
+    novaJanela.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Laudo Técnico - RA/ID ${laudoData.raId}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 0; background-color: #fff; color: #333; }
+            .container { max-width: 800px; margin: 20px auto; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+            th, td { border: 1px solid #000; padding: 8px; text-align: left; font-size: 14px; }
+            th { background-color: #e9ecef; font-weight: bold; }
+
+
+            .section { margin-bottom: 25px; page-break-inside: avoid; }
+            .section h2 {
+              font-size: 14px; font-weight: bold; color: #fff;
+              background-color: #002060; padding: 8px;
+              margin: 0 0 15px 0; border-radius: 4px;
+            }
+            .fotos-grid {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 10px; margin-top: 10px;
+            }
+            .fotos-grid img { 
+              width: 100%; height: 5cm; object-fit: contain; border-radius: 4px; 
+              border: 1px solid #ccc; background-color: #f9f9f9; 
+            }
+            .header-table { width: 100%; border-collapse: collapse; margin-bottom: 40px; border: 1px solid #ccc; }
+            .header-table td { border: 1px solid #000; padding: 5px; vertical-align: middle; }
+            .logo-cell { width: 200px; text-align: center; padding: 10px; }
+            .logo-cell img { max-width: 180px; height: auto; }
+            .info-table { width: 100%; }
+            .info-table td { border: 1px solid #000; padding: 8px; font-size: 16px; }
+            .company-name { 
+              background-color: #002060; color: white; font-weight: bold; 
+              text-align: center; font-size: 20px; padding: 8px; 
+            }
+            .info-grid { 
+              display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+              padding: 15px; border: 1px solid #eee; border-radius: 4px;
+            }
+            .info-item { padding-bottom: 5px; border-bottom: 1px dotted #ccc; }
+            .info-item span { font-weight: bold; }
+            p { font-size: 16px; line-height: 1.5; }
+            .assinaturas-section {
+                display: flex;
+                justify-content: space-around;
+                margin-top: 80px;
+                text-align: center;
+            }
+            .assinatura-box {
+                width: 300px;
+            }
+            .assinatura-linha {
+                border-top: 1px solid #000;
+                margin-top: 5px;
+                padding-top: 5px;
+            }
+            .button-container { text-align: center; margin-top: 30px; }
+            .button { padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; color: white; margin: 0 10px; }
+            .print-btn { background-color: #007bff; }
+            .save-btn { background-color: #28a745; }
+            .save-btn:disabled { background-color: #6c757d; cursor: not-allowed; }
+            @media print { 
+              .no-print { display: none; }
+              body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+              .section h2 { background-color: #002060 !important; color: #fff !important; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <table class="header-table">
+              <tr>
+                <td class="logo-cell"><img src="${caminhoLogo}" alt="Logo da Empresa"></td>
+                <td>
+                  <table class="info-table">
+                    <tr><td class="company-name" colspan="2">SODRAMAR INDUSTRIA E COMERCIO LTDA</td></tr>
+                    <tr>
+                      <td><strong>Laudo técnico</strong></td>
+                      <td rowspan="2" style="text-align:center; vertical-align: middle;">${laudoData.dataGeracao}</td>
+                    </tr>
+                    <tr><td><strong>RA/ID:</strong> ${laudoData.raId}</td></tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <div class="section">
+              <h2>INFORMAÇÕES GERAIS</h2>
+              <div class="info-grid">
+
+                <div class="info-item"><span>Cliente:</span> ${laudoData.cliente}</div>
+                <div class="info-item"><span>Equipamento:</span> ${laudoData.equipamento}</div>
+                <div class="info-item"><span>Família:</span> ${laudoData.familiaEquipamento}</div>
+                <div class="info-item"><span>Código:</span> ${laudoData.codigoEquipamento}</div>
+                <div class="info-item"><span>Nº de Série:</span> ${laudoData.numSerie}</div>
+                <div class="info-item"><span>Data de Fabricação:</span> ${laudoData.dataFabricacao}</div>
+                <div class="info-item"><span>Defeito:</span> ${laudoData.defeito}</div>
+                <div class="info-item"><span>Causa:</span> ${laudoData.causa}</div>
+                <div class="info-item"><span>Garantia:</span> ${laudoData.garantia}</div>
+                <div class="info-item"><span>Atendimento:</span> ${laudoData.atendimento}</div>
+
+                ${laudoData.atendimento === 'Atendimento Externo' || laudoData.atendimento === 'Autorizado' ?
+                `<div class="info-item"><span>Local de Atendimento:</span> ${laudoData.localAtendimento}</div>` : ''}
+
+              </div>
+            </div>
+            
+            <div class="section"><h2>OBSERVAÇÕES TÉCNICAS</h2><p>${laudoData.obsTecnicas}</p></div>
+
+            <div class="section">
+              <h2>RESULTADOS DOS TESTES</h2>
+              <div class="info-grid">
+                <div class="info-item"><span>Ruído:</span> ${laudoData.ruido}</div>
+                <div class="info-item"><span>Corrente:</span> ${laudoData.corrente}</div>
+                <div class="info-item"><span>Tensão:</span> ${laudoData.tensao}</div>
+                <div class="info-item"><span>Análise da Tensão:</span> ${laudoData.tipoTensao}</div>
+                <div class="info-item"><span>Pressões:</span> ${laudoData.pressao}</div>
+                <div class="info-item"><span>Temperatura da Água:</span> ${laudoData.tempAgua}</div>
+                <div class="info-item"><span>Temperatura do Ar:</span> ${laudoData.tempAr}</div>
+                <div class="info-item"><span>Variação Temp. Água:</span> ${laudoData.deltaTempAgua}</div>
+              </div>
+            </div>
+            
+            ${laudoData.atendimento === 'Atendimento Externo' || laudoData.atendimento === 'Autorizado' ? `
+            <div class="section">
+              <h2>INFORMAÇÕES DA INSTALAÇÃO</h2>
+              <table>
+                <tr><th colspan="2">Instalação Elétrica</th></tr>
+                <tr><td>Disjuntor Geral</td><td>${laudoData.instalacaoEletrica.disjuntorGeral}</td></tr>
+                <tr><td>Disjuntor do Aparelho</td><td>${laudoData.instalacaoEletrica.disjuntorAparelho}</td></tr>
+                <tr><td>Disjuntor DR</td><td>${laudoData.instalacaoEletrica.disjuntorDR}</td></tr>
+                <tr><td>Cabo Medidor-Disjuntor</td><td>${laudoData.instalacaoEletrica.caboMedidor}</td></tr>
+                <tr><td>Cabo Disjuntor-Equipamento</td><td>${laudoData.instalacaoEletrica.caboDisjuntor}</td></tr>
+              </table>
+              <br>
+              <table>
+                <tr><th colspan="2">Instalação Hidráulica</th></tr>
+                <tr><td>Potência da Motobomba</td><td>${laudoData.instalacaoHidraulica.potenciaMotobomba}</td></tr>
+                <tr><td>Marca da Motobomba</td><td>${laudoData.instalacaoHidraulica.marcaMotobomba}</td></tr>
+                <tr><td>Retorno d'Água Quente</td><td>${laudoData.instalacaoHidraulica.retornoAgua}</td></tr>
+                <tr><td>Sucção d'Água</td><td>${laudoData.instalacaoHidraulica.succaoAgua}</td></tr>
+                <tr><td>Diâmetro da Tubulação</td><td>${laudoData.instalacaoHidraulica.diametroTubulacao}</td></tr>
+                <tr><td>Distância Piscina-Trocador</td><td>${laudoData.instalacaoHidraulica.distanciaPiscina}</td></tr>
+              </table>
+              <br>
+              <table>
+                <tr><th colspan="2">Informações da Piscina</th></tr>
+                <tr><td>Medidas (C1,C2,L1,L2,P1,P2)</td><td>${laudoData.infoPiscina.medidas}</td></tr>
+                <tr><td>Usa Capa Térmica?</td><td>${laudoData.infoPiscina.usaCapa}</td></tr>
+                <tr><td>Ambiente da Piscina</td><td>${laudoData.infoPiscina.ambientePiscina}</td></tr>
+                <tr><td>Ambiente do Aquecedor</td><td>${laudoData.infoPiscina.ambienteAquecedor}</td></tr>
+                <tr><td>Revestimento da Piscina</td><td>${laudoData.infoPiscina.revestimentoPiscina}</td></tr>
+              </table>
+                <img src="medidas.jpg" alt="Exemplo de como medir a piscina" style="max-width: 90%; border-radius: 8px;">
+            </div>
+            ` : ''}
+
+            <div class="section"><h2>FOTOS DO EQUIPAMENTO</h2><div class="fotos-grid">${laudoData.imagens.map(src => `<img src="${src}">`).join('')}</div></div>
+            
+            ${laudoData.pecasSelecionadas.length > 0 ? `
+            <div class="section">
+              <h2>PEÇAS PARA REPOSIÇÃO</h2>
+              <table>
+                <thead><tr><th>Código</th><th>Descrição</th><th>Quantidade</th></tr></thead>
+                <tbody>
+                  ${laudoData.pecasSelecionadas.map(peca => `<tr><td>${peca.codigo}</td><td>${peca.nome}</td><td>${peca.quantidade}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            ` : ''}
+            
+            <div class="assinaturas-section">
+                <div class="assinatura-box">
+                    <div class="assinatura-linha">Supervisor</div>
+                </div>
+                <div class="assinatura-box">
+                    <div class="assinatura-linha">Técnico</div>
+                </div>
+            </div>
+
+            <div class="button-container no-print">
+              <button id="saveBtn" class="button save-btn" onclick="salvarNaPlanilha()">Salvar na Planilha</button>
+              <button class="button print-btn" onclick="window.print()">Imprimir</button>
+            </div>
+          </div>
+
+          <script>
+              const WEB_APP_URL = '${WEB_APP_URL}';
+              const payload = ${JSON.stringify(payloadParaPlanilha)};
+
+              async function salvarNaPlanilha() {
+                  const btn = document.getElementById('saveBtn');
+                  btn.disabled = true;
+                  btn.textContent = 'Salvando...';
+
+                  try {
+                      const response = await fetch(WEB_APP_URL, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                          body: JSON.stringify(payload),
+                          mode: 'cors'
+                      });
+                      
+                      const result = await response.json();
+
+                      if (result.ok) {
+                          alert('Dados salvos na planilha com sucesso! ✅');
+                          btn.textContent = 'Salvo com Sucesso!';
+                          btn.style.backgroundColor = '#17a2b8';
+                      } else {
+                          throw new Error(result.error || 'Erro retornado pelo servidor.');
+                      }
+                  } catch (error) {
+                      console.error('Erro detalhado:', error);
+                      alert('❌ Falha ao salvar os dados na planilha.\\n\\nCausa provável: URL do App incorreta, Token inválido ou erro no script.\\nVerifique o console (F12) para detalhes.');
+                      btn.disabled = false;
+                      btn.textContent = 'Tentar Salvar Novamente';
+                  }
+              }
+          <\/script>
+        </body>
+        </html>
+    `);
+    novaJanela.document.close();
+}
+</script>
+</body>
+</html>
+
+Feito por Laboratório
